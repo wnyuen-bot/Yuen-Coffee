@@ -38,6 +38,19 @@ rm -r scripts/screenshots && npm run test:visual
 CI (`.github/workflows/ci.yml`) installs Chromium, builds, serves the
 production bundle and runs the functional suite on every push/PR.
 
+## Deploying
+
+Pushes to `main` automatically deploy to **GitHub Pages** after checks
+pass — built with `--base=/Yuen-Coffee/` and published at:
+
+```
+https://wnyuen-bot.github.io/Yuen-Coffee/
+```
+
+The Pages source must be set to "GitHub Actions" (the workflow enables
+this on first run; if it fails, set it manually under repo
+*Settings → Pages*).
+
 ## Structure
 
 ```
