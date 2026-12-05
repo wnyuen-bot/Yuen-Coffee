@@ -1,11 +1,20 @@
 /**
  * Playwright checks for the Yuen Company site.
  * Run with the portable Node on PATH:  node scripts/check.mjs [baseURL]
- * Drives the system Edge/Chrome — no browser download required.
+ * Add --visual to also run screenshot diffs against scripts/screenshots/ baselines.
+ * Drives system Edge/Chrome when available, else bundled Chromium (CI).
  */
-import { chromium } from "playwright-core";
+import { chromium } from "playwright";
+import pixelmatch from "pixelmatch";
+import { PNG } from "pngjs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs/promises";
 
-const BASE = process.argv[2] || "http://localhost:4173";
+const ARGS = process.argv.slice(2);
+const BASE = ARGS.find((a) => !a.startsWith("--")) || "http://localhost:4173";
+const VISUAL = ARGS.includes("--visual");
+const SHOT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "screenshots");
 const results = [];
 let page;
 
@@ -23,13 +32,49 @@ async function expect(name, fn) {
   }
 }
 
+/** Prefer system browsers locally; fall back to bundled Chromium (CI). */
+async function launchBrowser() {
+  const attempts = [{ channel: "msedge" }, { channel: "chrome" }, {}];
+  let lastErr;
+  for (const opts of attempts) {
+    try {
+      return await chromium.launch({ ...opts, headless: true });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+/** Scroll through the page so every reveal fires, then return to top. */
+async function primePage(page) {
+  await page.evaluate(async () => {
+    const step = Math.min(window.innerHeight * 0.7, 500);
+    const total = document.body.scrollHeight;
+    for (let y = 0; y <= total; y += step) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 90));
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  // Wait for counters to finish and reveal transitions to settle.
+  await page.waitForFunction(
+    () => {
+      const t = document.querySelector("section[aria-label='Yuen Company in numbers']");
+      return t ? t.textContent.includes("480+") : false;
+    },
+    { timeout: 8000 }
+  );
+  await page.waitForTimeout(900);
+}
+
 const VIEWPORTS = [
   { name: "mobile 375", width: 375, height: 812 },
   { name: "tablet 768", width: 768, height: 1024 },
   { name: "desktop 1280", width: 1280, height: 800 },
 ];
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchBrowser();
 const consoleErrors = [];
 
 for (const vp of VIEWPORTS) {
@@ -247,6 +292,69 @@ console.log("\n——— contact form ———");
 
   await page.close();
   await context.close();
+}
+
+// —— Visual regression (opt-in: --visual) ———
+// Full-page screenshots per breakpoint, diffed against committed baselines.
+// Baselines are Windows-rendered; run on the same OS for stable results.
+if (VISUAL) {
+  console.log("\n——— visual regression ———");
+  await fs.mkdir(SHOT_DIR, { recursive: true });
+
+  for (const vp of VIEWPORTS) {
+    const name = `full-${vp.width}`;
+    await expect(`visual ${vp.name}: matches baseline`, async () => {
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: 1,
+      });
+      const vpage = await context.newPage();
+      await vpage.goto(BASE, { waitUntil: "networkidle" });
+      await vpage.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      await primePage(vpage);
+      const buf = await vpage.screenshot({
+        fullPage: true,
+        animations: "disabled",
+        caret: "hide",
+      });
+      await vpage.close();
+      await context.close();
+
+      const baselinePath = path.join(SHOT_DIR, `${name}.png`);
+      let baseline;
+      try {
+        baseline = await fs.readFile(baselinePath);
+      } catch {
+        await fs.writeFile(baselinePath, buf);
+        return `baseline created (${(buf.length / 1024).toFixed(0)} kB)`;
+      }
+
+      const basePng = PNG.sync.read(baseline);
+      const shotPng = PNG.sync.read(buf);
+      if (basePng.width !== shotPng.width || basePng.height !== shotPng.height) {
+        throw new Error(
+          `size mismatch baseline ${basePng.width}x${basePng.height} vs now ${shotPng.width}x${shotPng.height} — delete ${name}.png to re-baseline`
+        );
+      }
+      const diff = new PNG({ width: basePng.width, height: basePng.height });
+      const numDiff = pixelmatch(
+        basePng.data,
+        shotPng.data,
+        diff.data,
+        basePng.width,
+        basePng.height,
+        { threshold: 0.1 }
+      );
+      const pct = (numDiff / (basePng.width * basePng.height)) * 100;
+      if (pct > 0.1) {
+        await fs.writeFile(path.join(SHOT_DIR, `${name}-diff.png`), PNG.sync.write(diff));
+        throw new Error(`${pct.toFixed(3)}% pixels differ (threshold 0.1%) — diff saved`);
+      }
+      return `${pct.toFixed(3)}% pixels differ`;
+    });
+  }
 }
 
 await browser.close();

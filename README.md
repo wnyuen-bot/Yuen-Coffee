@@ -13,6 +13,29 @@ npm run build    # production build → dist/
 npm run preview  # serve the production build locally
 ```
 
+## Testing
+
+Functional checks run the production preview through Playwright at
+375 / 768 / 1280 px (36 checks: rendering, reveals, counters, nav, form,
+fonts, SEO, a11y basics). Locally they drive system Edge/Chrome; in CI
+they use bundled Chromium.
+
+```bash
+npm test          # functional checks (server must be running on :4173)
+npm run test:visual   # + full-page screenshot diffs vs scripts/screenshots/
+```
+
+Visual baselines are Windows-rendered PNGs, committed in
+`scripts/screenshots/`. Pixel diffs over 0.1% fail and write a
+`*-diff.png`. After an intentional design change, regenerate them:
+
+```bash
+rm -r scripts/screenshots && npm run test:visual
+```
+
+CI (`.github/workflows/ci.yml`) installs Chromium, builds, serves the
+production bundle and runs the functional suite on every push/PR.
+
 ## Structure
 
 ```
