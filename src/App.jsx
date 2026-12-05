@@ -1,5 +1,6 @@
 import Navbar from "./components/Navbar.jsx";
 import Hero from "./components/Hero.jsx";
+import Moon from "./components/Moon.jsx";
 import Story from "./components/Story.jsx";
 import Stats from "./components/Stats.jsx";
 import Services from "./components/Services.jsx";
@@ -23,6 +24,7 @@ export default function App() {
 
       <main id="main">
         <Hero />
+        <Moon />
         <Story />
         <Stats />
         <Services />

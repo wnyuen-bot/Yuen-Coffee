@@ -102,9 +102,9 @@ for (const vp of VIEWPORTS) {
     return "0px overflow";
   });
 
-  await expect(`${vp.name}: h1 is the tagline`, async () => {
+  await expect(`${vp.name}: h1 is the campaign headline`, async () => {
     const h1 = (await page.locator("h1").textContent()).trim();
-    if (!h1.includes("Coffee makes")) throw new Error(`h1="${h1}"`);
+    if (!h1.includes("Calm") || !h1.includes("mornings")) throw new Error(`h1="${h1}"`);
     if ((await page.locator("h1").count()) !== 1) throw new Error("multiple h1");
     return h1;
   });
@@ -116,7 +116,7 @@ for (const vp of VIEWPORTS) {
   });
 
   await expect(`${vp.name}: all sections present`, async () => {
-    const ids = ["hero", "story", "services", "culture", "voices", "contact"];
+    const ids = ["hero", "moon", "story", "services", "culture", "voices", "contact"];
     for (const id of ids) {
       if ((await page.locator(`#${id}`).count()) !== 1) throw new Error(`missing #${id}`);
     }
@@ -133,23 +133,19 @@ for (const vp of VIEWPORTS) {
     const detail = await page.evaluate(async () => {
       await document.fonts.ready;
       const faces = [...document.fonts];
-      const inter = faces.filter((f) => f.family.toLowerCase().includes("inter"));
-      const manrope = faces.filter((f) => f.family.toLowerCase().includes("manrope"));
-      const loaded = (arr) => arr.some((f) => f.status === "loaded");
-      return {
-        total: faces.length,
-        interOk: loaded(inter),
-        manropeOk: loaded(manrope),
-        interStatus: inter.map((f) => f.status).join(",") || "none",
-        manropeStatus: manrope.map((f) => f.status).join(",") || "none",
-      };
-    });
-    if (!detail.interOk || !detail.manropeOk) {
-      throw new Error(
-        `faces=${detail.total} inter=${detail.interStatus} manrope=${detail.manropeStatus}`
+      const wanted = ["inter", "manrope", "playfair display"];
+      const status = Object.fromEntries(
+        wanted.map((fam) => [
+          fam,
+          faces.filter((f) => f.family.toLowerCase().includes(fam)).some((f) => f.status === "loaded"),
+        ])
       );
-    }
-    return `${detail.total} faces, Inter + Manrope loaded`;
+      if (Object.values(status).some((ok) => !ok)) {
+        throw new Error(`faces=${faces.length} status=${JSON.stringify(status)}`);
+      }
+      return `${faces.length} faces, ${wanted.join(" + ")} loaded`;
+    });
+    return detail;
   });
 
   await expect(`${vp.name}: scroll reveal fires below the fold`, async () => {
@@ -188,10 +184,10 @@ for (const vp of VIEWPORTS) {
   if (vp.width >= 1024) {
     await expect(`${vp.name}: desktop nav visible with inline links`, async () => {
       const visible = await page.locator("nav[aria-label='Primary']").isVisible();
-      const burger = await page.locator("button[aria-controls='mobile-menu']").isVisible();
+      const burger = await page.locator("button[aria-controls='site-menu']").isVisible();
       if (!visible) throw new Error("primary nav hidden");
-      if (burger) throw new Error("hamburger should be hidden on desktop");
-      return "links + CTA inline";
+      if (!burger) throw new Error("round menu button should be visible on desktop");
+      return "links inline + round menu button";
     });
 
     await expect(`${vp.name}: anchor click scrolls to Services`, async () => {
@@ -207,14 +203,14 @@ for (const vp of VIEWPORTS) {
     });
   } else {
     await expect(`${vp.name}: hamburger menu opens and closes`, async () => {
-      const btn = page.locator("button[aria-controls='mobile-menu']");
+      const btn = page.locator("button[aria-controls='site-menu']");
       if (!(await btn.isVisible())) throw new Error("hamburger not visible");
       await btn.click();
       const expanded = await btn.getAttribute("aria-expanded");
       if (expanded !== "true") throw new Error("aria-expanded not true");
-      const linksVisible = await page.locator("#mobile-menu a[href='#story']").isVisible();
+      const linksVisible = await page.locator("#site-menu a[href='#story']").isVisible();
       if (!linksVisible) throw new Error("menu links hidden");
-      await page.locator("#mobile-menu a[href='#story']").click();
+      await page.locator("#site-menu a[href='#story']").click();
       await page.waitForTimeout(900);
       const closed = await btn.getAttribute("aria-expanded");
       if (closed !== "false") throw new Error("menu did not close after nav");

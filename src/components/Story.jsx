@@ -28,7 +28,7 @@ export default function Story() {
               {/* Stylised cup artwork */}
               <div
                 aria-hidden="true"
-                className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-ink-soft via-ink to-[#171208]"
+                className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-ink-soft via-ink to-[#14213F]"
               >
                 <div className="absolute left-8 top-8 h-40 w-40 rounded-full bg-gold/10 blur-[70px]" />
                 <div className="absolute bottom-10 right-10 h-52 w-52 rounded-full border border-gold/15" />

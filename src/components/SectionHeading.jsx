@@ -24,7 +24,7 @@ export default function SectionHeading({
       ) : null}
       <h2
         id={id}
-        className="font-heading text-3xl font-semibold tracking-tight text-cream sm:text-4xl md:text-5xl"
+        className="font-display italic font-medium tracking-tight text-cream text-3xl sm:text-4xl md:text-5xl"
       >
         {title}
       </h2>

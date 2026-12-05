@@ -6,7 +6,7 @@ export default function CtaBanner() {
     <section aria-labelledby="cta-heading" className="py-24 md:py-32">
       <Container>
         <Reveal>
-          <div className="relative overflow-hidden rounded-4xl border border-gold/25 bg-gradient-to-br from-[#1a160c] via-ink-soft to-ink px-8 py-16 text-center shadow-soft md:px-16 md:py-20">
+          <div className="relative overflow-hidden rounded-4xl border border-gold/25 bg-gradient-to-br from-[#13203F] via-ink-soft to-ink px-8 py-16 text-center shadow-soft md:px-16 md:py-20">
             {/* Ambient glow */}
             <div
               aria-hidden="true"

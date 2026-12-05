@@ -1,8 +1,10 @@
 # Yuen Company — Coffee makes you fresh
 
 A production-ready single-page brand site built with **React 18**, **Vite** and **Tailwind CSS 3**.
-Apple-style minimalism on a dark palette (`#0B0B0F` ink, `#C9A84C` gold, `#F5F0E6` cream),
-Inter for headings, Manrope for body — no custom CSS beyond the Tailwind directives.
+"Calm mornings" — an editorial night-sky aesthetic inspired by premium wellness
+landing pages: deep navy (`#0A1226`), roast-gold (`#F0C244`), warm cream (`#F2EFE9`),
+a giant moon sphere and a star field. Playfair Display (italic serif) for display type,
+Inter for headings/UI, Manrope for body — no custom CSS beyond the Tailwind directives.
 
 ## Quick start
 

@@ -98,7 +98,7 @@ export default function Contact() {
             <div className="overflow-hidden rounded-3xl border border-ink-line">
               <div
                 aria-hidden="true"
-                className="relative flex h-44 items-center justify-center bg-gradient-to-br from-ink-soft to-[#171208]"
+                className="relative flex h-44 items-center justify-center bg-gradient-to-br from-ink-soft to-[#14213F]"
               >
                 <div className="absolute h-28 w-28 rounded-full border border-gold/25" />
                 <div className="absolute h-40 w-40 rounded-full border border-gold/10" />
